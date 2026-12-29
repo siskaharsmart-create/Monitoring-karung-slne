@@ -1,0 +1,1118 @@
+```html
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitoring Karung Pupuk</title>
+  <style>
+    :root {
+      --navy: #0E3A5D;
+      --navy-dark: #092740;
+      --navy-light: #17507d;
+      --orange: #F59E0B;
+      --orange-dark: #D97706;
+      --bg: #F1F5F9;
+      --card: #FFFFFF;
+      --text: #1E293B;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --green: #10B981;
+      --red: #EF4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* Role Selector Screen */
+    #roleScreen {
+      position: fixed; inset: 0; background: linear-gradient(135deg, var(--navy-dark), var(--navy));
+      display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 1000; overflow-y: auto;
+    }
+    .role-container {
+      background: var(--card); border-radius: 16px; max-width: 760px; width: 100%;
+      padding: 28px 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.3); text-align: center; margin: auto;
+    }
+    .role-container h1 { color: var(--navy); font-size: 24px; margin-bottom: 6px; }
+    .role-container p { color: var(--muted); font-size: 13px; margin-bottom: 22px; }
+    .role-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; }
+    .role-btn {
+      background: var(--bg); border: 2px solid var(--border); border-radius: 12px;
+      padding: 16px 12px; cursor: pointer; transition: all 0.2s; text-align: center;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .role-btn:hover { border-color: var(--orange); background: #fffbeb; transform: translateY(-2px); }
+    .role-btn.ktu { border-color: var(--navy); background: #eff6ff; }
+    .role-icon { margin-bottom: 8px; display: flex; align-items: center; justify-content: center; }
+    .role-title { font-weight: 700; color: var(--navy); font-size: 14px; display: block; margin-bottom: 4px; }
+    .role-sub { font-size: 11px; color: var(--muted); line-height: 1.35; }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(9, 39, 64, 0.72);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 1100;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+      background: var(--card); border-radius: 14px; width: 100%; max-width: 500px;
+      overflow: hidden; box-shadow: 0 15px 40px rgba(0,0,0,0.25); max-height: 92vh; display: flex; flex-direction: column;
+    }
+    .modal-header {
+      background: var(--navy); color: #fff; padding: 16px 20px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .modal-header h3 { font-size: 16px; }
+    .modal-close { background: none; border: none; color: #fff; font-size: 22px; cursor: pointer; }
+    .modal-body { padding: 20px; overflow-y: auto; }
+    .form-group { margin-bottom: 13px; }
+    .form-group label { display: block; font-size: 12px; font-weight: 600; color: var(--navy); margin-bottom: 5px; }
+    .form-control {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px;
+      font-size: 14px; color: var(--text); outline: none; background: #fff;
+    }
+    .form-control:disabled { background: #f1f5f9; color: #64748b; }
+    .form-control:focus { border-color: var(--orange); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .section-tag {
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px;
+      color: var(--navy); background: #e0f2fe; padding: 5px 10px; border-radius: 6px; margin: 10px 0;
+    }
+    .verify-box {
+      background: #f0fdf4; border: 1px solid #86efac; border-radius: 10px; padding: 12px; margin-top: 10px;
+    }
+    .check-row { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #166534; cursor: pointer; }
+    .check-row input { width: 18px; height: 18px; accent-color: var(--green); }
+
+    /* Buttons */
+    .btn {
+      padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 600;
+      border: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn-primary { background: var(--orange); color: #fff; }
+    .btn-primary:hover { background: var(--orange-dark); }
+    .btn-navy { background: var(--navy); color: #fff; }
+    .btn-navy:hover { background: var(--navy-light); }
+    .btn-green { background: var(--green); color: #fff; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .btn-danger { background: var(--red); color: #fff; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+
+    /* Layout */
+    #appWrapper { display: none; min-height: 100vh; }
+    #appWrapper.active { display: flex; }
+
+    .sidebar {
+      width: 255px; background: var(--navy); color: #fff; flex-shrink: 0;
+      display: flex; flex-direction: column; transition: transform 0.25s;
+    }
+    .sidebar-profile { padding: 24px 20px; text-align: center; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .avatar {
+      width: 60px; height: 60px; border-radius: 50%; background: #fff; color: var(--navy);
+      display: flex; align-items: center; justify-content: center; margin: 0 auto 10px; overflow: hidden;
+    }
+    .role-badge {
+      display: inline-block; margin-top: 6px; padding: 3px 10px; border-radius: 99px;
+      font-size: 11px; font-weight: 700; background: var(--orange); color: #fff;
+    }
+    .nav-menu { padding: 14px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+    .nav-item {
+      width: 100%; background: transparent; color: rgba(255,255,255,0.85); border: none;
+      padding: 11px 14px; border-radius: 8px; text-align: left; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 500;
+    }
+    .nav-item:hover, .nav-item.active { background: var(--navy-light); color: #fff; border-left: 4px solid var(--orange); }
+    .nav-pill { background: var(--orange); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 99px; }
+    .sidebar-footer { padding: 14px; border-top: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; gap: 8px; }
+
+    .main-content { flex: 1; display: flex; flex-direction: column; overflow-x: hidden; }
+    .topbar {
+      background: #fff; padding: 14px 24px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .menu-toggle { display: none; background: var(--navy); color: #fff; border: none; padding: 8px 12px; border-radius: 6px; font-size: 18px; cursor: pointer; }
+    .page-body { padding: 20px 24px; flex: 1; }
+
+    /* KPI Grid */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .kpi-card {
+      background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+      border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;
+    }
+    .kpi-card.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
+    .kpi-card.primary .kpi-label { color: rgba(255,255,255,0.8); }
+    .kpi-value { font-size: 25px; font-weight: 800; }
+    .kpi-icon {
+      width: 44px; height: 44px; border-radius: 12px; background: #f8fafc;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .kpi-card.primary .kpi-icon { background: rgba(255,255,255,0.12); }
+
+    /* Charts */
+    .charts-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 20px; }
+    .card { background: #fff; border-radius: 12px; padding: 18px; border: 1px solid var(--border); box-shadow: 0 2px 6px rgba(0,0,0,0.04); margin-bottom: 20px; }
+    .card-title { font-size: 15px; font-weight: 700; color: var(--navy); margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+
+    /* Table & Filters */
+    .filter-bar { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { background: #f8fafc; color: var(--navy); font-weight: 700; text-align: left; padding: 11px 9px; border-bottom: 2px solid var(--border); white-space: nowrap; }
+    td { padding: 10px 9px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .badge { padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; display: inline-block; white-space: nowrap; }
+    .badge-warn { background: #fef3c7; color: #b45309; }
+    .badge-ok { background: #d1fae5; color: #047857; }
+    .badge-danger { background: #fee2e2; color: #b91c1c; }
+
+    .mobile-cards { display: none; flex-direction: column; gap: 12px; }
+    .m-card { border: 1px solid var(--border); border-radius: 10px; padding: 14px; background: #fff; }
+    .m-card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 700; color: var(--navy); gap: 8px; }
+    .m-card-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; background: var(--bg); padding: 9px; border-radius: 8px; margin: 10px 0; text-align: center; font-size: 11px; }
+
+    @media (max-width: 900px) {
+      .charts-grid { grid-template-columns: 1fr; }
+      .sidebar { position: fixed; left: 0; top: 0; bottom: 0; z-index: 900; transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .menu-toggle { display: inline-flex; }
+      .filter-bar { grid-template-columns: 1fr; }
+      .table-wrap { display: none; }
+      .mobile-cards { display: flex; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+    @media print {
+      .sidebar, .topbar, .filter-bar, .no-print { display: none !important; }
+      .page-body { padding: 0; }
+      .table-wrap { display: block !important; }
+      .mobile-cards { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LAYAR PILIH PERAN -->
+  <div id="roleScreen">
+    <div class="role-container">
+      <h1>Monitoring Karung Pupuk</h1>
+      <p>PT Mitrakarya Agroindo — Sulin Estate (SLNE) • Pilih peran Anda untuk masuk</p>
+      <div class="role-grid">
+        <button type="button" class="role-btn" onclick="enterRole('krani')">
+          <span class="role-icon">
+            <!-- Orang Gudang -->
+            <svg viewBox="0 0 64 64" width="48" height="48">
+              <circle cx="32" cy="18" r="10" fill="#FCD34D"/>
+              <path d="M22 16c0-6 4.5-10 10-10s10 4 10 10H22z" fill="#0E3A5D"/>
+              <path d="M16 54c0-10 7-18 16-18s16 8 16 18" fill="#F59E0B"/>
+              <rect x="20" y="38" width="24" height="18" rx="3" fill="#D97706" stroke="#78350F" stroke-width="2"/>
+              <line x1="20" y1="45" x2="44" y2="45" stroke="#78350F" stroke-width="2"/>
+            </svg>
+          </span>
+          <span class="role-title">Krani / Ka. Gudang</span>
+          <span class="role-sub">Input DO keluar & verifikasi hitung pengembalian (Tanpa Login)</span>
+        </button>
+
+        <button type="button" class="role-btn" onclick="enterRole('trigger')">
+          <span class="role-icon">
+            <!-- Orang Satpam -->
+            <svg viewBox="0 0 64 64" width="48" height="48">
+              <circle cx="32" cy="20" r="10" fill="#FCD34D"/>
+              <path d="M19 15l13-6 13 6-2 5H21z" fill="#092740"/>
+              <rect x="21" y="18" width="22" height="3" fill="#F59E0B"/>
+              <circle cx="32" cy="12" r="2.2" fill="#F59E0B"/>
+              <path d="M16 54c0-11 7-19 16-19s16 8 16 19" fill="#0E3A5D"/>
+              <path d="M28 35l4 8 4-8" fill="#FFFFFF"/>
+              <circle cx="40" cy="44" r="3" fill="#F59E0B"/>
+            </svg>
+          </span>
+          <span class="role-title">Trigger / Pengawas</span>
+          <span class="role-sub">Hitung & input karung dibawa ke lokasi (Tanpa Login)</span>
+        </button>
+
+        <button type="button" class="role-btn" onclick="enterRole('mandor')">
+          <span class="role-icon">
+            <!-- Orang Helm Merah -->
+            <svg viewBox="0 0 64 64" width="48" height="48">
+              <circle cx="32" cy="21" r="10" fill="#FCD34D"/>
+              <path d="M19 19c0-8 5.8-13 13-13s13 5 13 13H19z" fill="#DC2626"/>
+              <rect x="17" y="18" width="30" height="3.5" rx="1.5" fill="#991B1B"/>
+              <rect x="30" y="7" width="4" height="7" rx="1" fill="#B91C1C"/>
+              <path d="M16 54c0-11 7-19 16-19s16 8 16 19" fill="#1E293B"/>
+              <path d="M23 36h4v18h-4zM37 36h4v18h-4z" fill="#F59E0B"/>
+            </svg>
+          </span>
+          <span class="role-title">Mandor Pupuk</span>
+          <span class="role-sub">Hitung realisasi tebar & setor karung kembali (Tanpa Login)</span>
+        </button>
+
+        <button type="button" class="role-btn ktu" onclick="openKtuLogin()">
+          <span class="role-icon">
+            <svg viewBox="0 0 64 64" width="48" height="48">
+              <rect x="18" y="28" width="28" height="24" rx="4" fill="#F59E0B"/>
+              <path d="M24 28v-8a8 8 0 0 1 16 0v8" fill="none" stroke="#0E3A5D" stroke-width="5"/>
+              <circle cx="32" cy="40" r="3.5" fill="#0E3A5D"/>
+            </svg>
+          </span>
+          <span class="role-title">KTU SLNE</span>
+          <span class="role-sub">Akses penuh, edit & hapus data (Wajib Login)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL LOGIN KTU -->
+  <div id="ktuLoginModal" class="modal-overlay">
+    <div class="modal" style="max-width: 380px;">
+      <div class="modal-header">
+        <h3>Login Khusus KTU</h3>
+        <button type="button" class="modal-close" onclick="closeModal('ktuLoginModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="loginUser" class="form-control" value="ktuslne">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="loginPass" class="form-control" value="slne2026">
+        </div>
+        <div id="loginError" style="color: var(--red); font-size: 12px; margin-bottom: 10px; display: none;">Username atau password salah.</div>
+        <button type="button" class="btn btn-navy" style="width: 100%;" onclick="submitKtuLogin()">Masuk sebagai KTU</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- APLIKASI UTAMA -->
+  <div id="appWrapper">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-profile">
+        <div class="avatar" id="sidebarAvatar"></div>
+        <div style="font-weight: 700; font-size: 15px;" id="sidebarName">KTU SLNE</div>
+        <div style="font-size: 11px; opacity: 0.75;">Sulin Estate (SLNE)</div>
+        <span class="role-badge" id="sidebarRole">ADMIN</span>
+      </div>
+      <nav class="nav-menu">
+        <button type="button" class="nav-item active" id="navDashboard" onclick="switchTab('dashboard', this)"><span>📊 Dashboard</span></button>
+        <button type="button" class="nav-item" id="navMonitoring" onclick="switchTab('monitoring', this)">
+          <span>📋 Data Monitoring</span>
+          <span class="nav-pill" id="pendingBadge" style="display:none;">0</span>
+        </button>
+        <button type="button" class="nav-item" id="navRekap" onclick="switchTab('rekap', this)"><span>👥 Rekap Mandor</span></button>
+      </nav>
+      <div class="sidebar-footer">
+        <button type="button" class="btn btn-primary" id="btnAddDo" onclick="openInputModal()" style="width:100%;">+ Input DO Baru</button>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="btn btn-outline" style="flex:1; color:#fff; border-color:rgba(255,255,255,0.3);" onclick="window.print()">Cetak</button>
+          <button type="button" class="btn btn-outline" style="flex:1; color:#fff; border-color:rgba(255,255,255,0.3);" onclick="exportCSV()">CSV</button>
+        </div>
+        <button type="button" class="btn btn-outline" style="width:100%; color:#fff; border-color:rgba(255,255,255,0.3);" onclick="logoutRole()">Ganti Peran / Keluar</button>
+      </div>
+    </aside>
+
+    <div class="main-content">
+      <header class="topbar">
+        <div style="display:flex; align-items:center; gap:12px;">
+          <button type="button" class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+          <div>
+            <h2 style="font-size: 17px; color: var(--navy);" id="pageTitle">Dashboard Monitoring Karung</h2>
+            <div style="font-size: 11px; color: var(--muted);" id="syncStatus">● Menghubungkan ke server cloud...</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary no-print" id="topBtnAdd" onclick="openInputModal()">+ DO Baru</button>
+      </header>
+
+      <div class="page-body">
+        <!-- TAB DASHBOARD -->
+        <section id="tab-dashboard">
+          <div class="kpi-grid">
+            <div class="kpi-card primary">
+              <div><div class="kpi-label">Karung Keluar Gudang</div><div class="kpi-value" id="kpiKeluar">0</div></div>
+              <span class="kpi-icon">
+                <!-- Orang Gudang -->
+                <svg viewBox="0 0 64 64" width="32" height="32">
+                  <circle cx="32" cy="18" r="10" fill="#FCD34D"/>
+                  <path d="M22 16c0-6 4.5-10 10-10s10 4 10 10H22z" fill="#1E40AF"/>
+                  <path d="M16 54c0-10 7-18 16-18s16 8 16 18" fill="#F59E0B"/>
+                  <rect x="20" y="38" width="24" height="18" rx="3" fill="#D97706" stroke="#78350F" stroke-width="2"/>
+                  <line x1="20" y1="45" x2="44" y2="45" stroke="#78350F" stroke-width="2"/>
+                </svg>
+              </span>
+            </div>
+            <div class="kpi-card">
+              <div><div class="kpi-label">Hitung Trigger (Lokasi)</div><div class="kpi-value" id="kpiDibawa">0</div></div>
+              <span class="kpi-icon">
+                <!-- Orang Satpam -->
+                <svg viewBox="0 0 64 64" width="32" height="32">
+                  <circle cx="32" cy="20" r="10" fill="#FCD34D"/>
+                  <path d="M19 15l13-6 13 6-2 5H21z" fill="#092740"/>
+                  <rect x="21" y="18" width="22" height="3" fill="#F59E0B"/>
+                  <circle cx="32" cy="12" r="2.2" fill="#F59E0B"/>
+                  <path d="M16 54c0-11 7-19 16-19s16 8 16 19" fill="#0E3A5D"/>
+                  <path d="M28 35l4 8 4-8" fill="#FFFFFF"/>
+                  <circle cx="40" cy="44" r="3" fill="#F59E0B"/>
+                </svg>
+              </span>
+            </div>
+            <div class="kpi-card">
+              <div><div class="kpi-label">Hitung Mandor (Kembali)</div><div class="kpi-value" id="kpiMandorKembali">0</div></div>
+              <span class="kpi-icon">
+                <!-- Orang Helm Merah -->
+                <svg viewBox="0 0 64 64" width="32" height="32">
+                  <circle cx="32" cy="21" r="10" fill="#FCD34D"/>
+                  <path d="M19 19c0-8 5.8-13 13-13s13 5 13 13H19z" fill="#DC2626"/>
+                  <rect x="17" y="18" width="30" height="3.5" rx="1.5" fill="#991B1B"/>
+                  <rect x="30" y="7" width="4" height="7" rx="1" fill="#B91C1C"/>
+                  <path d="M16 54c0-11 7-19 16-19s16 8 16 19" fill="#1E293B"/>
+                  <path d="M23 36h4v18h-4zM37 36h4v18h-4z" fill="#F59E0B"/>
+                </svg>
+              </span>
+            </div>
+            <div class="kpi-card">
+              <div><div class="kpi-label">Terverifikasi Gudang</div><div class="kpi-value" id="kpiVerified" style="color:var(--green);">0</div></div>
+              <span class="kpi-icon" style="background:#d1fae5;">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#10B981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                  <polyline points="22 4 12 14.01 9 11.01"/>
+                </svg>
+              </span>
+            </div>
+            <div class="kpi-card">
+              <div><div class="kpi-label">Menunggu Verifikasi</div><div class="kpi-value" id="kpiPending" style="color:var(--orange-dark);">0</div></div>
+              <span class="kpi-icon" style="background:#fef3c7;">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#D97706" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"/>
+                  <polyline points="12 6 12 12 16 14"/>
+                </svg>
+              </span>
+            </div>
+            <div class="kpi-card">
+              <div><div class="kpi-label">Sisa Belum Kembali</div><div class="kpi-value" id="kpiSisa" style="color:var(--red);">0</div></div>
+              <span class="kpi-icon" style="background:#fee2e2;">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#EF4444" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                  <line x1="12" y1="9" x2="12" y2="13"/>
+                  <line x1="12" y1="17" x2="12.01" y2="17"/>
+                </svg>
+              </span>
+            </div>
+          </div>
+
+          <div class="charts-grid">
+            <div class="card">
+              <div class="card-title">Perbandingan Karung Keluar vs Terverifikasi Gudang per Divisi</div>
+              <div id="barChartContainer"></div>
+            </div>
+            <div class="card" style="text-align:center;">
+              <div class="card-title" style="justify-content:center;">Tingkat Pengembalian Sah</div>
+              <div id="donutChartContainer"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB DATA MONITORING -->
+        <section id="tab-monitoring" style="display:none;">
+          <div class="card">
+            <div class="filter-bar no-print">
+              <input type="text" id="searchInput" class="form-control" placeholder="Cari mandor, blok, atau jenis pupuk..." oninput="renderAll()">
+              <select id="filterDivisi" class="form-control" onchange="renderAll()">
+                <option value="">Semua Divisi</option>
+                <option>Divisi 1</option><option>Divisi 2</option><option>Divisi 3</option>
+                <option>Divisi 4</option><option>Divisi 5</option><option>Divisi 6</option>
+              </select>
+              <select id="filterStatus" class="form-control" onchange="renderAll()">
+                <option value="">Semua Status</option>
+                <option value="pending">Menunggu Verifikasi Gudang</option>
+                <option value="verified">Sudah Diverifikasi</option>
+                <option value="belum">Belum Kembali / Sisa</option>
+              </select>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Tanggal</th>
+                    <th>Divisi</th>
+                    <th>Mandor / Blok</th>
+                    <th>Pupuk</th>
+                    <th>Keluar</th>
+                    <th>Trigger (Lokasi)</th>
+                    <th>Mandor (Tebar / B+R)</th>
+                    <th>Hitung Gudang</th>
+                    <th>Status Verifikasi</th>
+                    <th class="no-print">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+              </table>
+            </div>
+            <div class="mobile-cards" id="mobileCards"></div>
+          </div>
+        </section>
+
+        <!-- TAB REKAP MANDOR -->
+        <section id="tab-rekap" style="display:none;">
+          <div class="card">
+            <div class="card-title">Rekap Tanggungan Karung per Mandor</div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Nama Mandor</th><th>Divisi</th><th>Keluar</th><th>Trigger (Lokasi)</th><th>Kembali (Mandor)</th><th>Terverifikasi Gudang</th><th>Sisa Tanggungan</th></tr>
+                </thead>
+                <tbody id="rekapBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL INPUT / UPDATE / VERIFIKASI -->
+  <div id="dataModal" class="modal-overlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modalTitle">Input Distribusi Karung Baru</h3>
+        <button type="button" class="modal-close" onclick="closeModal('dataModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="editId">
+
+        <div class="section-tag">1. Data Pengeluaran Gudang (Krani / Ka. Gudang)</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Tanggal *</label>
+            <input type="date" id="fTanggal" class="form-control">
+          </div>
+          <div class="form-group">
+            <label>Divisi *</label>
+            <select id="fDivisi" class="form-control">
+              <option>Divisi 1</option><option>Divisi 2</option><option>Divisi 3</option>
+              <option>Divisi 4</option><option>Divisi 5</option><option>Divisi 6</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Nama Mandor *</label>
+            <input type="text" id="fMandor" class="form-control" placeholder="Contoh: Budi Santoso">
+          </div>
+          <div class="form-group">
+            <label>Blok Tujuan *</label>
+            <input type="text" id="fBlok" class="form-control" placeholder="Contoh: A12, A13">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Jenis Pupuk *</label>
+            <input type="text" id="fPupuk" class="form-control" placeholder="Ketik jenis pupuk (misal: Urea, NPK)">
+          </div>
+          <div class="form-group">
+            <label>Karung Keluar Gudang *</label>
+            <input type="number" id="fKeluar" class="form-control" min="0" value="0">
+          </div>
+        </div>
+
+        <div class="section-tag">2. Hitungan Trigger / Pengawas (Dibawa ke Lokasi)</div>
+        <div class="form-group">
+          <label>Jumlah Karung Dibawa ke Lokasi (Hitung Sendiri oleh Trigger)</label>
+          <input type="number" id="fDibawa" class="form-control" min="0" value="0">
+        </div>
+
+        <div class="section-tag">3. Hitungan Mandor Pupuk (Lapangan)</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Realisasi Tebar</label>
+            <input type="number" id="fTebar" class="form-control" min="0" value="0">
+          </div>
+          <div class="form-group">
+            <label>Kembali Baik (Hitung Mandor)</label>
+            <input type="number" id="fBaik" class="form-control" min="0" value="0">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Kembali Rusak (Hitung Mandor)</label>
+          <input type="number" id="fRusak" class="form-control" min="0" value="0">
+        </div>
+
+        <div class="verify-box" id="verifySection">
+          <div style="font-size:12px; font-weight:700; color:#166534; margin-bottom:8px;">
+            4. Verifikasi Hitung Ulang Krani Gudang
+          </div>
+          <div class="form-group">
+            <label>Jumlah Fisik Diterima & Dihitung Gudang (Baik + Rusak)</label>
+            <input type="number" id="fGudangHitung" class="form-control" min="0" value="0">
+          </div>
+          <label class="check-row">
+            <input type="checkbox" id="fVerified">
+            <span>Sudah dihitung fisik & diverifikasi Krani Gudang</span>
+          </label>
+        </div>
+
+        <div id="formMsg" style="color:var(--red); font-size:12px; margin-top:8px; display:none;"></div>
+        <button type="button" id="btnSaveRecord" class="btn btn-primary" style="width:100%; margin-top:14px;" onclick="saveRecord()">Simpan Data</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'sackcontrol_slne_v32';
+    let currentRole = null;
+    window.cloudSaveRecord = null;
+    window.cloudDeleteRecord = null;
+    window.updateCloudRecords = function(list) {
+      records = list;
+      saveStorage();
+      renderAll();
+    };
+
+    let records = [];
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) records = JSON.parse(saved);
+    } catch (e) {}
+
+    if (!records || !records.length) {
+      records = [
+        {
+          id: 1, tanggal: '2026-12-28', divisi: 'Divisi 1', mandor: 'Budi Santoso', blok: 'A12, A13', pupuk: 'Urea',
+          keluar: 120, dibawa: 120, tebar: 120, baik: 110, rusak: 10,
+          verified: false, gudangHitung: 0, verifiedBy: '', verifiedAt: '', updatedBy: 'MANDOR', updatedAt: '2026-12-28 15:20'
+        },
+        {
+          id: 2, tanggal: '2026-12-29', divisi: 'Divisi 2', mandor: 'Slamet', blok: 'B05', pupuk: 'NPK',
+          keluar: 80, dibawa: 80, tebar: 80, baik: 75, rusak: 5,
+          verified: true, gudangHitung: 80, verifiedBy: 'KRANI GUDANG', verifiedAt: '2026-12-29 16:05', updatedBy: 'KRANI', updatedAt: '2026-12-29 16:05'
+        }
+      ];
+    }
+
+    function saveStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      } catch (e) {}
+    }
+
+    function openKtuLogin() {
+      document.getElementById('loginError').style.display = 'none';
+      document.getElementById('ktuLoginModal').classList.add('active');
+    }
+
+    function submitKtuLogin() {
+      const u = document.getElementById('loginUser').value.trim();
+      const p = document.getElementById('loginPass').value.trim();
+      if (u === 'ktuslne' && p === 'slne2026') {
+        closeModal('ktuLoginModal');
+        enterRole('ktu');
+      } else {
+        document.getElementById('loginError').style.display = 'block';
+      }
+    }
+
+    function enterRole(role) {
+      currentRole = role;
+      document.getElementById('roleScreen').style.display = 'none';
+      document.getElementById('appWrapper').classList.add('active');
+
+      const map = {
+        krani: { name: 'Krani / Ka. Gudang', badge: 'GUDANG & VERIFIKASI' },
+        trigger: { name: 'Trigger / Pengawas', badge: 'HITUNG LOKASI' },
+        mandor: { name: 'Mandor Pupuk', badge: 'HITUNG LAPANGAN' },
+        ktu: { name: 'KTU SLNE', badge: 'ADMIN FULL' }
+      };
+      document.getElementById('sidebarName').textContent = map[role].name;
+      document.getElementById('sidebarRole').textContent = map[role].badge;
+      document.getElementById('sidebarAvatar').innerHTML =
+        role === 'krani' ? `<svg viewBox="0 0 64 64" width="40" height="40"><circle cx="32" cy="18" r="10" fill="#FCD34D"/><path d="M22 16c0-6 4.5-10 10-10s10 4 10 10H22z" fill="#0E3A5D"/><path d="M16 54c0-10 7-18 16-18s16 8 16 18" fill="#F59E0B"/><rect x="20" y="38" width="24" height="18" rx="3" fill="#D97706" stroke="#78350F" stroke-width="2"/></svg>` :
+        role === 'trigger' ? `<svg viewBox="0 0 64 64" width="40" height="40"><circle cx="32" cy="20" r="10" fill="#FCD34D"/><path d="M19 15l13-6 13 6-2 5H21z" fill="#092740"/><rect x="21" y="18" width="22" height="3" fill="#F59E0B"/><path d="M16 54c0-11 7-19 16-19s16 8 16 19" fill="#0E3A5D"/><path d="M28 35l4 8 4-8" fill="#FFFFFF"/></svg>` :
+        role === 'mandor' ? `<svg viewBox="0 0 64 64" width="40" height="40"><circle cx="32" cy="21" r="10" fill="#FCD34D"/><path d="M19 19c0-8 5.8-13 13-13s13 5 13 13H19z" fill="#DC2626"/><rect x="17" y="18" width="30" height="3.5" rx="1.5" fill="#991B1B"/><path d="M16 54c0-11 7-19 16-19s16 8 16 19" fill="#1E293B"/></svg>` :
+        `<svg viewBox="0 0 64 64" width="40" height="40"><rect x="18" y="28" width="28" height="24" rx="4" fill="#F59E0B"/><path d="M24 28v-8a8 8 0 0 1 16 0v8" fill="none" stroke="#0E3A5D" stroke-width="5"/></svg>`;
+
+      const canAdd = (role === 'krani' || role === 'ktu');
+      document.getElementById('btnAddDo').style.display = canAdd ? 'inline-flex' : 'none';
+      document.getElementById('topBtnAdd').style.display = canAdd ? 'inline-flex' : 'none';
+
+      // Batasi menu: hanya KTU yang dapat mengakses Dashboard dan Rekap Mandor
+      const isKtu = (role === 'ktu');
+      document.getElementById('navDashboard').style.display = isKtu ? 'flex' : 'none';
+      document.getElementById('navRekap').style.display = isKtu ? 'flex' : 'none';
+
+      if (isKtu) {
+        switchTab('dashboard', document.getElementById('navDashboard'));
+      } else {
+        switchTab('monitoring', document.getElementById('navMonitoring'));
+      }
+    }
+
+    function logoutRole() {
+      currentRole = null;
+      document.getElementById('appWrapper').classList.remove('active');
+      document.getElementById('roleScreen').style.display = 'flex';
+    }
+
+    function switchTab(tab, el) {
+      // Cegah peran selain KTU membuka Dashboard atau Rekap Mandor
+      if (currentRole !== 'ktu' && tab !== 'monitoring') {
+        tab = 'monitoring';
+        el = document.getElementById('navMonitoring');
+      }
+      ['dashboard', 'monitoring', 'rekap'].forEach(t => {
+        document.getElementById('tab-' + t).style.display = (t === tab) ? 'block' : 'none';
+      });
+      document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+      if (el) el.classList.add('active');
+      const titleMap = {
+        dashboard: 'Dashboard Monitoring Karung',
+        monitoring: 'Data Monitoring Karung',
+        rekap: 'Rekap Mandor'
+      };
+      document.getElementById('pageTitle').textContent = titleMap[tab] || 'Monitoring Karung Pupuk';
+      document.getElementById('sidebar').classList.remove('open');
+      renderAll();
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+    function openInputModal(id = null) {
+      document.getElementById('formMsg').style.display = 'none';
+      document.getElementById('editId').value = id || '';
+      const isNew = !id;
+      const r = id ? records.find(x => x.id === id) : {
+        tanggal: new Date().toISOString().split('T')[0],
+        divisi: 'Divisi 1', mandor: '', blok: '', pupuk: '',
+        keluar: 0, dibawa: 0, tebar: 0, baik: 0, rusak: 0,
+        verified: false, gudangHitung: 0
+      };
+
+      const isKtu = currentRole === 'ktu';
+      const isKrani = currentRole === 'krani';
+      const isTrigger = currentRole === 'trigger';
+      const isMandor = currentRole === 'mandor';
+
+      // Cek apakah bagian masing-masing peran sudah pernah disimpan (terkunci kecuali KTU)
+      const triggerLocked = !isNew && !!r.triggerSaved;
+      const mandorLocked = !isNew && !!r.mandorSaved;
+      const verifyLocked = !isNew && !!r.verified;
+
+      document.getElementById('modalTitle').textContent =
+        isNew ? 'Input Distribusi Karung Baru' :
+        (isKrani ? (verifyLocked ? 'Detail Verifikasi (Terkunci)' : 'Verifikasi Pengembalian Karung (Gudang)') : 'Update Hitungan Monitoring Karung');
+
+      document.getElementById('fTanggal').value = r.tanggal;
+      document.getElementById('fDivisi').value = r.divisi;
+      document.getElementById('fMandor').value = r.mandor;
+      document.getElementById('fBlok').value = r.blok;
+      document.getElementById('fPupuk').value = r.pupuk;
+
+      // Blind counting: sembunyikan angka hitungan peran lain (kecuali KTU)
+      document.getElementById('fKeluar').value = (isKtu || isKrani) ? r.keluar : '';
+      document.getElementById('fKeluar').type = (isKtu || isKrani) ? 'number' : 'password';
+
+      document.getElementById('fDibawa').value = (isKtu || isTrigger) ? r.dibawa : '';
+      document.getElementById('fDibawa').type = (isKtu || isTrigger) ? 'number' : 'password';
+
+      document.getElementById('fTebar').value = (isKtu || isMandor) ? r.tebar : '';
+      document.getElementById('fTebar').type = (isKtu || isMandor) ? 'number' : 'password';
+
+      document.getElementById('fBaik').value = (isKtu || isMandor) ? r.baik : '';
+      document.getElementById('fBaik').type = (isKtu || isMandor) ? 'number' : 'password';
+
+      document.getElementById('fRusak').value = (isKtu || isMandor) ? r.rusak : '';
+      document.getElementById('fRusak').type = (isKtu || isMandor) ? 'number' : 'password';
+
+      // Saat verifikasi, Krani mengisi hitungan fisik sendiri tanpa melihat angka Mandor
+      document.getElementById('fGudangHitung').value = (isKtu || isKrani) ? (r.gudangHitung || 0) : '';
+      document.getElementById('fGudangHitung').type = (isKtu || isKrani) ? 'number' : 'password';
+      document.getElementById('fVerified').checked = !!r.verified;
+
+      ['fTanggal','fDivisi','fMandor','fBlok','fPupuk','fKeluar'].forEach(fid => {
+        document.getElementById(fid).disabled = !(isKtu || (isKrani && isNew));
+      });
+      document.getElementById('fDibawa').disabled = !(isKtu || (isTrigger && !triggerLocked));
+      ['fTebar','fBaik','fRusak'].forEach(fid => {
+        document.getElementById(fid).disabled = !(isKtu || (isMandor && !mandorLocked));
+      });
+
+      const canVerify = (isKtu || (isKrani && !isNew && !verifyLocked));
+      document.getElementById('fGudangHitung').disabled = !canVerify;
+      document.getElementById('fVerified').disabled = !canVerify;
+
+      // Sembunyikan tombol simpan jika data peran tersebut sudah terkunci
+      const canSave = isKtu || (isKrani && (isNew || !verifyLocked)) || (isTrigger && !triggerLocked) || (isMandor && !mandorLocked);
+      document.getElementById('btnSaveRecord').style.display = canSave ? 'inline-flex' : 'none';
+      const fm = document.getElementById('formMsg');
+      if (!canSave) {
+        fm.textContent = 'Data sudah disimpan dan terkunci. Hanya KTU SLNE yang dapat mengedit kembali.';
+        fm.style.display = 'block';
+      }
+
+      document.getElementById('dataModal').classList.add('active');
+    }
+
+    function saveRecord() {
+      const idVal = document.getElementById('editId').value;
+      const now = new Date().toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' });
+      const prev = idVal ? records.find(x => x.id === Number(idVal)) : {};
+
+      const isKtu = currentRole === 'ktu';
+      const isKrani = currentRole === 'krani';
+      const isTrigger = currentRole === 'trigger';
+      const isMandor = currentRole === 'mandor';
+
+      // Pertahankan angka milik peran lain agar tidak tertimpa nilai kosong saat blind counting
+      const keluar = (isKtu || (isKrani && !idVal)) ? (Number(document.getElementById('fKeluar').value) || 0) : (prev.keluar || 0);
+      const dibawa = (isKtu || isTrigger) ? (Number(document.getElementById('fDibawa').value) || 0) : (prev.dibawa || 0);
+      const tebar = (isKtu || isMandor) ? (Number(document.getElementById('fTebar').value) || 0) : (prev.tebar || 0);
+      const baik = (isKtu || isMandor) ? (Number(document.getElementById('fBaik').value) || 0) : (prev.baik || 0);
+      const rusak = (isKtu || isMandor) ? (Number(document.getElementById('fRusak').value) || 0) : (prev.rusak || 0);
+      const isChecked = document.getElementById('fVerified').checked;
+
+      let verified = prev.verified || false;
+      let gudangHitung = prev.gudangHitung || 0;
+      let verifiedBy = prev.verifiedBy || '';
+      let verifiedAt = prev.verifiedAt || '';
+      let triggerSaved = prev.triggerSaved || false;
+      let mandorSaved = prev.mandorSaved || false;
+
+      if (isTrigger && idVal) {
+        triggerSaved = true;
+      }
+      if (isMandor && idVal) {
+        mandorSaved = true;
+        verified = false;
+      } else if ((isKrani || isKtu) && idVal) {
+        gudangHitung = Number(document.getElementById('fGudangHitung').value) || 0;
+        if (isChecked) {
+          verified = true;
+          verifiedBy = isKtu ? 'KTU SLNE' : 'KRANI GUDANG';
+          verifiedAt = now;
+        } else {
+          verified = false;
+        }
+      }
+
+      const data = {
+        tanggal: document.getElementById('fTanggal').value,
+        divisi: document.getElementById('fDivisi').value,
+        mandor: document.getElementById('fMandor').value.trim(),
+        blok: document.getElementById('fBlok').value.trim(),
+        pupuk: document.getElementById('fPupuk').value.trim(),
+        keluar, dibawa, tebar, baik, rusak,
+        verified, gudangHitung, verifiedBy, verifiedAt,
+        triggerSaved, mandorSaved,
+        updatedBy: currentRole.toUpperCase(),
+        updatedAt: now
+      };
+      if (!data.mandor || !data.blok || !data.pupuk) {
+        const fm = document.getElementById('formMsg');
+        fm.textContent = 'Nama Mandor, Blok, dan Jenis Pupuk wajib diisi.';
+        fm.style.display = 'block';
+        return;
+      }
+
+      if (idVal) {
+        const idx = records.findIndex(x => x.id === Number(idVal));
+        records[idx] = { ...records[idx], ...data };
+        if (window.cloudSaveRecord) window.cloudSaveRecord(records[idx]);
+      } else {
+        data.id = Date.now();
+        records.unshift(data);
+        if (window.cloudSaveRecord) window.cloudSaveRecord(data);
+      }
+      saveStorage();
+      closeModal('dataModal');
+      renderAll();
+    }
+
+    function deleteRecord(id) {
+      if (currentRole !== 'ktu') return;
+      records = records.filter(x => x.id !== id);
+      if (window.cloudDeleteRecord) window.cloudDeleteRecord(id);
+      saveStorage();
+      renderAll();
+    }
+
+    function renderAll() {
+      let totKeluar = 0, totDibawa = 0, totMandor = 0, totVerified = 0, pendingCount = 0;
+      records.forEach(r => {
+        const mandorKembali = r.baik + r.rusak;
+        totKeluar += r.keluar;
+        totDibawa += r.dibawa;
+        totMandor += mandorKembali;
+        if (r.verified) {
+          totVerified += (r.gudangHitung || mandorKembali);
+        } else if (mandorKembali > 0) {
+          pendingCount++;
+        }
+      });
+      const totSisa = Math.max(0, totKeluar - totVerified);
+      const pct = totKeluar > 0 ? Math.round((totVerified / totKeluar) * 100) : 0;
+
+      document.getElementById('kpiKeluar').textContent = totKeluar;
+      document.getElementById('kpiDibawa').textContent = totDibawa;
+      document.getElementById('kpiMandorKembali').textContent = totMandor;
+      document.getElementById('kpiVerified').textContent = totVerified;
+      document.getElementById('kpiPending').textContent = pendingCount;
+      document.getElementById('kpiSisa').textContent = totSisa;
+
+      const pBadge = document.getElementById('pendingBadge');
+      pBadge.textContent = pendingCount;
+      pBadge.style.display = pendingCount > 0 ? 'inline-block' : 'none';
+
+      renderCharts(pct);
+      renderTable();
+      renderRekap();
+    }
+
+    function renderCharts(pct) {
+      const divs = ['Divisi 1','Divisi 2','Divisi 3','Divisi 4','Divisi 5','Divisi 6'];
+      const divData = divs.map(d => {
+        const items = records.filter(r => r.divisi === d);
+        return {
+          d,
+          k: items.reduce((a,b) => a + b.keluar, 0),
+          v: items.reduce((a,b) => a + (b.verified ? (b.gudangHitung || b.baik + b.rusak) : 0), 0)
+        };
+      });
+      const maxV = Math.max(10, ...divData.map(x => x.k));
+      const bars = divData.map((x, i) => {
+        const xPos = 30 + i * 75;
+        const hK = Math.round((x.k / maxV) * 120);
+        const hV = Math.round((x.v / maxV) * 120);
+        return `
+          <rect x="${xPos}" y="${140 - hK}" width="20" height="${hK}" fill="#0E3A5D" rx="3"></rect>
+          <rect x="${xPos + 24}" y="${140 - hV}" width="20" height="${hV}" fill="#10B981" rx="3"></rect>
+          <text x="${xPos + 22}" y="158" font-size="11" text-anchor="middle" fill="#64748B">${x.d.replace('Divisi ','D')}</text>
+        `;
+      }).join('');
+      document.getElementById('barChartContainer').innerHTML = `
+        <svg viewBox="0 0 500 175" style="width:100%; height:auto;">
+          <line x1="15" y1="140" x2="485" y2="140" stroke="#e2e8f0" stroke-width="1"/>
+          ${bars}
+        </svg>
+        <div style="font-size:11px; color:#64748B; display:flex; gap:14px; justify-content:center;">
+          <span><b style="color:#0E3A5D;">■</b> Keluar</span>
+          <span><b style="color:#10B981;">■</b> Terverifikasi Gudang</span>
+        </div>`;
+
+      const r = 52, c = 2 * Math.PI * r;
+      const offset = c - (pct / 100) * c;
+      document.getElementById('donutChartContainer').innerHTML = `
+        <svg viewBox="0 0 140 140" style="width:150px; height:150px; margin:0 auto;">
+          <circle cx="70" cy="70" r="${r}" fill="none" stroke="#e2e8f0" stroke-width="16"></circle>
+          <circle cx="70" cy="70" r="${r}" fill="none" stroke="#10B981" stroke-width="16"
+            stroke-dasharray="${c}" stroke-dashoffset="${offset}" transform="rotate(-90 70 70)" stroke-linecap="round"></circle>
+          <text x="70" y="76" text-anchor="middle" font-size="24" font-weight="800" fill="#0E3A5D">${pct}%</text>
+        </svg>
+        <div style="font-size:12px; color:#64748B;">Sudah diverifikasi Krani Gudang</div>`;
+    }
+
+    function renderTable() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const div = document.getElementById('filterDivisi').value;
+      const st = document.getElementById('filterStatus').value;
+
+      const filtered = records.filter(r => {
+        const kembali = r.baik + r.rusak;
+        const sisa = r.keluar - (r.verified ? (r.gudangHitung || kembali) : 0);
+        const matchQ = (r.mandor + r.blok + r.pupuk).toLowerCase().includes(q);
+        const matchDiv = !div || r.divisi === div;
+        let matchSt = true;
+        if (st === 'pending') matchSt = !r.verified && kembali > 0;
+        if (st === 'verified') matchSt = !!r.verified;
+        if (st === 'belum') matchSt = sisa > 0;
+        return matchQ && matchDiv && matchSt;
+      });
+
+      const tbody = document.getElementById('tableBody');
+      const mCards = document.getElementById('mobileCards');
+      tbody.innerHTML = '';
+      mCards.innerHTML = '';
+
+      filtered.forEach(r => {
+        const kembali = r.baik + r.rusak;
+        let statusBadge = '<span class="badge badge-danger">Belum Kembali</span>';
+        if (r.verified) statusBadge = '<span class="badge badge-ok">✓ Terverifikasi</span>';
+        else if (kembali > 0) statusBadge = '<span class="badge badge-warn">Menunggu Cek Gudang</span>';
+
+        const delBtn = currentRole === 'ktu' ? `<button type="button" class="btn btn-danger btn-sm" onclick="deleteRecord(${r.id})">Hapus</button>` : '';
+        const actionLabel =
+          currentRole === 'ktu' ? 'Edit / Cek' :
+          currentRole === 'krani' ? (r.verified ? 'Terkunci' : 'Verifikasi') :
+          currentRole === 'trigger' ? (r.triggerSaved ? 'Terkunci' : 'Input Lokasi') :
+          (r.mandorSaved ? 'Terkunci' : 'Update');
+        const btnClass =
+          (currentRole === 'krani' && !r.verified && kembali > 0) ? 'btn-green' :
+          ((currentRole === 'krani' && r.verified) || (currentRole === 'trigger' && r.triggerSaved) || (currentRole === 'mandor' && r.mandorSaved)) ? 'btn-outline' : 'btn-navy';
+
+        // Sembunyikan angka milik peran lain di tabel & kartu (kecuali KTU)
+        const vKeluar = (currentRole === 'ktu' || currentRole === 'krani') ? r.keluar : '•••';
+        const vTrigger = (currentRole === 'ktu' || currentRole === 'trigger') ? r.dibawa : '•••';
+        const vMandor = (currentRole === 'ktu' || currentRole === 'mandor') ? `${r.tebar} / <b>${kembali}</b>` : '•••';
+        const vMandorSimple = (currentRole === 'ktu' || currentRole === 'mandor') ? kembali : '•••';
+        const vGudang = (currentRole === 'ktu' || currentRole === 'krani') ? (r.verified ? r.gudangHitung : '-') : '•••';
+
+        tbody.innerHTML += `
+          <tr>
+            <td>${r.tanggal}</td>
+            <td>${r.divisi}</td>
+            <td><b>${r.mandor}</b><br><small style="color:#64748B">Blok: ${r.blok}</small></td>
+            <td>${r.pupuk}</td>
+            <td>${vKeluar}</td>
+            <td>${vTrigger}</td>
+            <td>${vMandor}</td>
+            <td><b>${vGudang}</b>${r.verifiedAt ? `<br><small style="color:#64748B">${r.verifiedBy}</small>` : ''}</td>
+            <td>${statusBadge}</td>
+            <td class="no-print" style="white-space:nowrap;">
+              <button type="button" class="btn ${btnClass} btn-sm" onclick="openInputModal(${r.id})">${actionLabel}</button>
+              ${delBtn}
+            </td>
+          </tr>`;
+
+        mCards.innerHTML += `
+          <div class="m-card">
+            <div class="m-card-head">
+              <span>${r.mandor} (${r.divisi})</span>
+              ${statusBadge}
+            </div>
+            <div style="font-size:12px; color:#64748B;">${r.tanggal} • Blok ${r.blok} • ${r.pupuk}</div>
+            <div class="m-card-stats">
+              <div>Keluar<br><b>${vKeluar}</b></div>
+              <div>Trigger<br><b>${vTrigger}</b></div>
+              <div>Mandor<br><b>${vMandorSimple}</b></div>
+              <div>Gudang<br><b>${vGudang}</b></div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn ${btnClass} btn-sm" style="flex:1;" onclick="openInputModal(${r.id})">${actionLabel}</button>
+              ${delBtn}
+            </div>
+          </div>`;
+      });
+    }
+
+    function renderRekap() {
+      const map = {};
+      records.forEach(r => {
+        if (!map[r.mandor]) map[r.mandor] = { divisi: r.divisi, keluar: 0, dibawa: 0, mandor: 0, gudang: 0 };
+        map[r.mandor].keluar += r.keluar;
+        map[r.mandor].dibawa += r.dibawa;
+        map[r.mandor].mandor += (r.baik + r.rusak);
+        map[r.mandor].gudang += r.verified ? (r.gudangHitung || r.baik + r.rusak) : 0;
+      });
+      document.getElementById('rekapBody').innerHTML = Object.entries(map).map(([m, v]) => `
+        <tr>
+          <td><b>${m}</b></td>
+          <td>${v.divisi}</td>
+          <td>${v.keluar}</td>
+          <td>${v.dibawa}</td>
+          <td>${v.mandor}</td>
+          <td><b style="color:var(--green)">${v.gudang}</b></td>
+          <td><b style="color:var(--red)">${Math.max(0, v.keluar - v.gudang)}</b></td>
+        </tr>`).join('');
+    }
+
+    function exportCSV() {
+      const header = ['Tanggal','Divisi','Mandor','Blok','Jenis Pupuk','Keluar Gudang','Hitung Trigger','Tebar','Kembali Baik (Mandor)','Kembali Rusak (Mandor)','Hitung Gudang','Status Verifikasi','Diverifikasi Oleh','Waktu Verifikasi'];
+      const rows = records.map(r => [
+        r.tanggal, r.divisi, r.mandor, r.blok, r.pupuk, r.keluar, r.dibawa, r.tebar, r.baik, r.rusak,
+        r.verified ? r.gudangHitung : 0,
+        r.verified ? 'Terverifikasi' : 'Menunggu Verifikasi',
+        r.verifiedBy || '-', r.verifiedAt || '-'
+      ]);
+      const csv = [header, ...rows].map(e => e.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'monitoring_karung_pupuk_slne_v32.csv';
+      a.click();
+    }
+  </script>
+
+  <!-- SINKRONISASI REAL-TIME ONLINE (CLOUD / MULTI-PERANGKAT) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const statusEl = document.getElementById('syncStatus');
+
+    async function initCloudSync() {
+      try {
+        if (typeof __firebase_config === 'undefined') {
+          if (statusEl) statusEl.textContent = '● Mode Lokal • Siap dihubungkan ke cloud';
+          return;
+        }
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Wajib autentikasi terlebih dahulu sebelum mengakses database
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        const user = auth.currentUser;
+        if (!user) {
+          if (statusEl) statusEl.textContent = '● Gagal autentikasi cloud • Mode lokal aktif';
+          return;
+        }
+
+        const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'monitoring_karung');
+
+        window.cloudSaveRecord = async (rec) => {
+          if (!auth.currentUser) return;
+          try {
+            await setDoc(doc(colRef, String(rec.id)), rec);
+          } catch (err) {
+            console.error('Gagal menyimpan ke cloud:', err);
+          }
+        };
+
+        window.cloudDeleteRecord = async (id) => {
+          if (!auth.currentUser) return;
+          try {
+            await deleteDoc(doc(colRef, String(id)));
+          } catch (err) {
+            console.error('Gagal menghapus di cloud:', err);
+          }
+        };
+
+        onSnapshot(
+          colRef,
+          (snapshot) => {
+            const list = [];
+            snapshot.forEach((docSnap) => {
+              list.push(docSnap.data());
+            });
+            // Urutkan terbaru di atas secara lokal (tanpa query orderBy)
+            list.sort((a, b) => (b.id || 0) - (a.id || 0));
+            if (list.length > 0 && window.updateCloudRecords) {
+              window.updateCloudRecords(list);
+            }
+            if (statusEl) {
+              statusEl.textContent = '● Live • Tersinkronisasi otomatis antar HP';
+              statusEl.style.color = '#10B981';
+            }
+          },
+          (error) => {
+            console.error('Error sinkronisasi:', error);
+            if (statusEl) {
+              statusEl.textContent = '● Koneksi cloud terputus • Mode lokal aktif';
+              statusEl.style.color = '#F59E0B';
+            }
+          }
+        );
+      } catch (err) {
+        console.error('Inisialisasi cloud gagal:', err);
+        if (statusEl) statusEl.textContent = '● Mode Offline • Tersimpan di perangkat';
+      }
+    }
+
+    initCloudSync();
+  </script>
+</body>
+</html>
+```
